@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Training Log">
+  <title>Rapid Gains Training Log</title>
+  <meta name="claude:search" content="A simple training log for lifters. Record each exercise with sets, reps and weight, see your best lifts, and copy a CSV backup. Entries save in your browser, and it works like a phone app from the home screen.">
+  <style>
+    :root { --black:#0b0b0c; --panel:#1f1f24; --panel2:#17171a; --gold:#f5c518; --green:#7ed321; --red:#d7191d; --white:#f4f4f4; --muted:#b8b8c0; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--black); color:var(--white); font-family: Montserrat, Arial, sans-serif; line-height:1.4; padding-bottom: env(safe-area-inset-bottom); }
+    header { padding:18px 16px 14px; border-bottom:2px solid var(--green); background:var(--panel2); }
+    h1 { margin:0; font-family: Anton, Impact, 'Arial Black', sans-serif; text-transform:uppercase; color:var(--gold); font-size:30px; letter-spacing:.5px; }
+    .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+    main { max-width:640px; margin:0 auto; padding:16px; }
+    h2 { font-family: Anton, Impact, 'Arial Black', sans-serif; text-transform:uppercase; color:var(--gold); font-size:20px; margin:24px 0 10px; }
+    .card { background:var(--panel); border-radius:12px; padding:14px; margin-bottom:12px; }
+    label { display:block; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:4px; }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px; }
+    .row.three { grid-template-columns: 1fr 1fr 1fr; }
+    input, textarea { width:100%; padding:12px; border-radius:8px; border:2px solid #333; background:var(--panel2); color:var(--white); font:inherit; font-size:16px; }
+    input:focus, textarea:focus { outline:none; border-color:var(--gold); }
+    textarea { min-height:60px; resize:vertical; }
+    button { font-family: Anton, Impact, 'Arial Black', sans-serif; text-transform:uppercase; letter-spacing:1px; font-size:17px; border:0; border-radius:8px; padding:13px 18px; cursor:pointer; }
+    .primary { width:100%; background:var(--gold); color:var(--black); box-shadow:0 4px 0 #8a6d12; }
+    .primary:active { transform:translateY(2px); box-shadow:0 2px 0 #8a6d12; }
+    .ghost { background:transparent; color:var(--gold); border:2px solid var(--gold); padding:8px 12px; font-size:14px; }
+    .danger { background:transparent; color:var(--red); border:2px solid var(--red); padding:6px 10px; font-size:13px; }
+    .danger.armed { background:var(--red); color:#fff; }
+    .entry { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid #2a2a30; }
+    .entry:last-child { border-bottom:0; }
+    .entry .name { font-weight:700; }
+    .entry .detail { color:var(--muted); font-size:14px; }
+    .entry .note { color:var(--muted); font-size:13px; font-style:italic; margin-top:2px; }
+    .date { color:var(--green); font-family: Anton, Impact, sans-serif; text-transform:uppercase; font-size:16px; margin:14px 0 4px; }
+    .best { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid #2a2a30; font-size:15px; }
+    .best:last-child { border-bottom:0; }
+    .best strong { color:var(--gold); }
+    .empty { color:var(--muted); font-size:14px; padding:8px 0; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    .csv { display:none; margin-top:10px; }
+    .csv.open { display:block; }
+    .csv textarea { min-height:120px; font-size:13px; font-family: monospace; }
+    .msg { color:var(--green); font-size:14px; margin-top:8px; min-height:1em; }
+    footer { text-align:center; color:var(--muted); font-size:12px; padding:20px 16px 30px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Training Log</h1>
+    <div class="sub">Rapid Gains Blueprint. Log every set, then check your progress.</div>
+  </header>
+
+  <main>
+
+    <h2>Log a Lift</h2>
+    <form id="logForm" class="card" autocomplete="off">
+      <div class="row">
+        <div>
+          <label for="date">Date</label>
+          <input id="date" type="date" required>
+        </div>
+        <div>
+          <label for="exercise">Exercise</label>
+          <input id="exercise" list="exerciseList" placeholder="e.g. Squat" required>
+          <datalist id="exerciseList">
+            <option>Squat</option>
+            <option>Bench Press</option>
+            <option>Deadlift</option>
+            <option>Romanian Deadlift</option>
+            <option>Overhead Press</option>
+            <option>Barbell Row</option>
+            <option>Pull-Up</option>
+            <option>Dumbbell Curl</option>
+            <option>Lat Pulldown</option>
+          </datalist>
+        </div>
+      </div>
+      <div class="row three">
+        <div>
+          <label for="sets">Sets</label>
+          <input id="sets" type="number" min="1" inputmode="numeric" required>
+        </div>
+        <div>
+          <label for="reps">Reps</label>
+          <input id="reps" type="number" min="1" inputmode="numeric" required>
+        </div>
+        <div>
+          <label for="weight">Weight (lb)</label>
+          <input id="weight" type="number" min="0" step="0.5" inputmode="decimal" required>
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label for="note">Notes (optional)</label>
+        <textarea id="note" placeholder="How did it feel? Form cues, sleep, energy..."></textarea>
+      </div>
+      <button class="primary" type="submit">Save Entry</button>
+      <div class="msg" id="formMsg"></div>
+    </form>
+
+    <h2>Your Best Lifts</h2>
+    <div class="card" id="bests"></div>
+
+    <h2>History</h2>
+    <div class="card" id="history"></div>
+
+    <div class="actions">
+      <button class="ghost" id="exportBtn" type="button">Backup as CSV</button>
+      <button class="danger" id="clearBtn" type="button">Clear All</button>
+    </div>
+    <div class="csv card" id="csvPanel">
+      <label for="csvOut">Copy this text and paste it into a note or spreadsheet</label>
+      <textarea id="csvOut" readonly></textarea>
+      <div class="actions">
+        <button class="ghost" id="copyBtn" type="button">Copy</button>
+      </div>
+      <div class="msg" id="csvMsg"></div>
+    </div>
+
+  </main>
+
+  <footer>
+    Your entries are saved only in this browser on this device. Make a CSV backup regularly.
+    <br>Consult a doctor before starting any new training program.
+  </footer>
+
+<script>
+(function () {
+  var KEY = 'rg-training-log-v1';
+  var entries = load();
+  var armed = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('logForm');
+  var dateInput = $('date');
+  dateInput.value = today();
+
+  function today() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(entries));
+      return true;
+    } catch (e) {
+      setMsg('formMsg', 'Could not save on this device. Try again or use Backup as CSV.', true);
+      return false;
+    }
+  }
+
+  function setMsg(id, text, isError) {
+    var m = $(id);
+    m.textContent = text;
+    m.style.color = isError ? 'var(--red)' : 'var(--green)';
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function fmtWeight(w) { return (Math.round(w * 10) / 10) + ' lb'; }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var entry = {
+      id: Date.now(),
+      date: dateInput.value,
+      exercise: $('exercise').value.trim(),
+      sets: parseInt($('sets').value, 10),
+      reps: parseInt($('reps').value, 10),
+      weight: parseFloat($('weight').value),
+      note: $('note').value.trim()
+    };
+    if (!entry.exercise || !entry.sets || !entry.reps || isNaN(entry.weight)) {
+      setMsg('formMsg', 'Fill in the exercise, sets, reps and weight.', true);
+      return;
+    }
+    entries.push(entry);
+    if (!save()) { entries.pop(); return; }
+    $('exercise').value = '';
+    $('sets').value = '';
+    $('reps').value = '';
+    $('weight').value = '';
+    $('note').value = '';
+    setMsg('formMsg', 'Saved.', false);
+    render();
+    $('exercise').focus();
+  });
+
+  function render() {
+    renderBests();
+    renderHistory();
+    $('csvOut').value = buildCsv();
+  }
+
+  function renderBests() {
+    var box = $('bests');
+    box.textContent = '';
+    if (!entries.length) {
+      box.appendChild(el('div', 'empty', 'Log a lift to see your best weights here.'));
+      return;
+    }
+    var best = {};
+    entries.forEach(function (e) {
+      var key = e.exercise.toLowerCase();
+      if (!best[key] || e.weight > best[key].weight) {
+        best[key] = { name: e.exercise, weight: e.weight, reps: e.reps, date: e.date };
+      }
+    });
+    Object.keys(best).sort().forEach(function (k) {
+      var b = best[k];
+      var row = el('div', 'best');
+      row.appendChild(el('span', '', b.name));
+      var right = el('span', '');
+      right.appendChild(el('strong', '', fmtWeight(b.weight) + ' x ' + b.reps));
+      right.appendChild(document.createTextNode('  ' + b.date));
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+  }
+
+  function renderHistory() {
+    var box = $('history');
+    box.textContent = '';
+    if (!entries.length) {
+      box.appendChild(el('div', 'empty', 'No entries yet.'));
+      return;
+    }
+    var sorted = entries.slice().sort(function (a, b) {
+      return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id;
+    });
+    var currentDate = null;
+    sorted.forEach(function (e) {
+      if (e.date !== currentDate) {
+        currentDate = e.date;
+        box.appendChild(el('div', 'date', e.date));
+      }
+      var row = el('div', 'entry');
+      var info = el('div', '');
+      info.appendChild(el('div', 'name', e.exercise));
+      info.appendChild(el('div', 'detail', e.sets + ' x ' + e.reps + ' @ ' + fmtWeight(e.weight)));
+      if (e.note) info.appendChild(el('div', 'note', e.note));
+      row.appendChild(info);
+      var del = el('button', 'danger', 'Delete');
+      del.type = 'button';
+      del.addEventListener('click', function () {
+        // Two taps: first arms, second deletes. Avoids confirm() dialogs.
+        if (armed !== del) {
+          if (armed) { armed.textContent = 'Delete'; armed.classList.remove('armed'); }
+          armed = del;
+          del.textContent = 'Tap again';
+          del.classList.add('armed');
+          return;
+        }
+        armed = null;
+        entries = entries.filter(function (x) { return x.id !== e.id; });
+        if (save()) render();
+      });
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  function buildCsv() {
+    var header = ['date', 'exercise', 'sets', 'reps', 'weight_lb', 'note'];
+    var lines = [header.join(',')];
+    entries.slice().sort(function (a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id;
+    }).forEach(function (e) {
+      var cells = [e.date, e.exercise, e.sets, e.reps, e.weight, e.note].map(function (c) {
+        var s = String(c === undefined ? '' : c);
+        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      });
+      lines.push(cells.join(','));
+    });
+    return lines.join('\n');
+  }
+
+  $('exportBtn').addEventListener('click', function () {
+    if (!entries.length) {
+      setMsg('csvMsg', 'Nothing to back up yet.', true);
+      $('csvPanel').classList.add('open');
+      return;
+    }
+    $('csvOut').value = buildCsv();
+    $('csvPanel').classList.add('open');
+    setMsg('csvMsg', '', false);
+  });
+
+  $('copyBtn').addEventListener('click', function () {
+    var box = $('csvOut');
+    box.focus();
+    box.select();
+    var done = false;
+    try { done = document.execCommand('copy'); } catch (e) { done = false; }
+    if (!done && navigator.clipboard) {
+      navigator.clipboard.writeText(box.value).then(function () {
+        setMsg('csvMsg', 'Copied.', false);
+      }, function () {
+        setMsg('csvMsg', 'Press and hold the text to copy it.', true);
+      });
+      return;
+    }
+    setMsg('csvMsg', done ? 'Copied.' : 'Press and hold the text to copy it.', !done);
+  });
+
+  $('clearBtn').addEventListener('click', function () {
+    if (!entries.length) return;
+    if (armed !== $('clearBtn')) {
+      armed = $('clearBtn');
+      $('clearBtn').textContent = 'Tap again to clear';
+      $('clearBtn').classList.add('armed');
+      return;
+    }
+    armed = null;
+    entries = [];
+    $('clearBtn').textContent = 'Clear All';
+    $('clearBtn').classList.remove('armed');
+    if (save()) render();
+  });
+
+  render();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
